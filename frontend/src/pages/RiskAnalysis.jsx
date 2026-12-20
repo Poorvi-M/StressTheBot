@@ -1,21 +1,22 @@
 
-function RiskAnalysis({ experimentResults }) {
-  if (!experimentResults) {
+import ExperimentSelector from "../components/ExperimentSelector";
+import AnalysisNavigation from "../components/AnalysisNavigation";
+
+function RiskAnalysis({ experiment, experiments, selectedExperimentId, onSelectExperiment, loading, error, onNavigate }) {
+  if (loading && !experiment) {
     return (
       <div className="page-content">
         <div className="eyebrow">WORKSPACE / RISK ANALYSIS</div>
         <h1>Risk Analysis</h1>
         <div className="empty-state">
-          <h3>No experiment data available</h3>
-          <p>Run an experiment first to view scenario-level risk findings.</p>
+          <h3>Loading saved experiment</h3>
+          <p>Retrieving persisted risk analysis.</p>
         </div>
       </div>
     );
   }
 
-  const mapping = experimentResults.risk_mapping ?? {};
-  const records = mapping.risk_records ?? [];
-  const summary = experimentResults.risk_summary ?? {};
+  const records = (experiment?.scenarios ?? []).flatMap((scenario) => scenario.risk_records ?? []);
 
   const statuses = [
     "potential_violation",
@@ -49,7 +50,21 @@ function RiskAnalysis({ experimentResults }) {
         </div>
       </div>
 
-      {experimentResults.research_only && (
+      <AnalysisNavigation pages={["experiments", "rules", "models", "dashboard"]} onNavigate={onNavigate} />
+
+      <ExperimentSelector {...{ experiments, experiment, selectedExperimentId, onSelectExperiment, loading, error }} />
+
+      {!experiment && (
+        <div className="empty-state">
+          <h3>{experiments.length === 0 ? "No saved experiments" : "No experiment selected"}</h3>
+          <p>{experiments.length === 0 ? "Run an experiment to create persisted risk records." : "Select a saved experiment to view its risk analysis."}</p>
+          {experiments.length === 0 && <button className="secondary-button" onClick={() => onNavigate("experiments")}>Start an experiment</button>}
+        </div>
+      )}
+
+      {experiment && <>
+
+      {experiment.research_only && (
         <div className="notice-panel experiment-warning">
           <span className="notice-icon">!</span>
           <div>
@@ -125,7 +140,7 @@ function RiskAnalysis({ experimentResults }) {
         <div className="rules-table-heading">
           <div>
             <h2>Scenario-Level Risk Records</h2>
-            <p>Detailed findings from the latest experiment.</p>
+            <p>Detailed findings from experiment #{experiment.id}.</p>
           </div>
         </div>
 
@@ -183,6 +198,7 @@ function RiskAnalysis({ experimentResults }) {
           </p>
         </div>
       </div>
+      </>}
     </div>
   );
 }

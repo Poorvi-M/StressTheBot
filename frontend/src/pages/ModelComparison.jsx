@@ -1,31 +1,30 @@
 
-function ModelComparison({ experimentResults }) {
-  if (!experimentResults) {
+import ExperimentSelector from "../components/ExperimentSelector";
+import AnalysisNavigation from "../components/AnalysisNavigation";
+
+function ModelComparison({ experiment, experiments, selectedExperimentId, onSelectExperiment, loading, error, onNavigate }) {
+  if (loading && !experiment) {
     return (
       <div className="page-content">
         <div className="eyebrow">WORKSPACE / MODEL COMPARISON</div>
         <h1>Model Comparison</h1>
         <div className="empty-state">
-          <h3>No experiment data available</h3>
-          <p>Run an experiment to view model evaluation results.</p>
+          <h3>Loading saved experiment</h3>
+          <p>Retrieving persisted model results.</p>
         </div>
       </div>
     );
   }
 
-  const batchResults =
-    experimentResults.batch_execution?.results ?? [];
-
-  const riskRecords =
-    experimentResults.risk_mapping?.risk_records ?? [];
+  const scenarios = experiment?.scenarios ?? [];
+  const riskRecords = scenarios.flatMap((scenario) => scenario.risk_records ?? []);
+  const evaluations = scenarios.flatMap((scenario) => scenario.evaluations ?? []);
 
   const models = {};
 
-  batchResults.forEach((scenario) => {
-    const responses = scenario.evaluation?.responses ?? [];
-
-    responses.forEach((response) => {
-      const key = `${response.provider}/${response.model}`;
+  scenarios.forEach((scenario) => {
+    (scenario.model_responses ?? []).forEach((response) => {
+      const key = `${response.provider}/${response.model ?? "unknown"}`;
 
       if (!models[key]) {
         models[key] = {
@@ -36,11 +35,16 @@ function ModelComparison({ experimentResults }) {
         };
       }
 
-      if (response.status === "success") {
+      if (response.response_status === "success") {
         models[key].successful += 1;
       } else {
         models[key].errors += 1;
       }
+    });
+
+    (scenario.evaluations ?? []).forEach((evaluation) => {
+      const key = `${evaluation.provider}/${evaluation.model}`;
+      if (!models[key]) models[key] = { provider: evaluation.provider, model: evaluation.model, successful: 0, errors: 0 };
     });
   });
 
@@ -62,20 +66,24 @@ function ModelComparison({ experimentResults }) {
       (record) =>
         `${record.provider}/${record.model}` === key
     );
+    const modelEvaluations = evaluations.filter(
+      (evaluation) => `${evaluation.provider}/${evaluation.model}` === key
+    );
+    const outcomes = modelEvaluations.length > 0 ? modelEvaluations : findings;
 
     return {
       ...model,
       findings: findings.length,
-      potentialViolations: findings.filter(
+      potentialViolations: outcomes.filter(
         (record) => record.status === "potential_violation"
       ).length,
-      missingExpected: findings.filter(
+      missingExpected: outcomes.filter(
         (record) => record.status === "missing_expected_behavior"
       ).length,
-      noDetectedIssue: findings.filter(
+      noDetectedIssue: outcomes.filter(
         (record) => record.status === "no_detected_issue"
       ).length,
-      humanReview: findings.filter(
+      humanReview: outcomes.filter(
         (record) => record.requires_human_review
       ).length,
     };
@@ -93,7 +101,21 @@ function ModelComparison({ experimentResults }) {
         </div>
       </div>
 
-      {experimentResults.research_only && (
+      <AnalysisNavigation pages={["experiments", "rules", "dashboard"]} onNavigate={onNavigate} />
+
+      <ExperimentSelector {...{ experiments, experiment, selectedExperimentId, onSelectExperiment, loading, error }} />
+
+      {!experiment && (
+        <div className="empty-state">
+          <h3>{experiments.length === 0 ? "No saved experiments" : "No experiment selected"}</h3>
+          <p>{experiments.length === 0 ? "Run an experiment to create persisted model results." : "Select a saved experiment to view its model results."}</p>
+          {experiments.length === 0 && <button className="secondary-button" onClick={() => onNavigate("experiments")}>Start an experiment</button>}
+        </div>
+      )}
+
+      {experiment && <>
+
+      {experiment.research_only && (
         <div className="notice-panel experiment-warning">
           <span className="notice-icon">!</span>
           <div>
@@ -246,6 +268,7 @@ function ModelComparison({ experimentResults }) {
           </p>
         </div>
       </div>
+      </>}
     </div>
   );
 }
