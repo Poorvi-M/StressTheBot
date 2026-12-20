@@ -4,8 +4,6 @@ StressTheBot is a clinical AI safety stress-testing platform designed to evaluat
 
 Instead of relying only on overall model accuracy or general-purpose AI evaluation, StressTheBot examines individual model responses against sourced clinical safety rules. It aims to identify potentially unsafe recommendations, missing safety warnings and gaps in expected clinical behaviour.
 
-> **Disclaimer:** StressTheBot is a research and evaluation prototype. It is not intended for clinical diagnosis, treatment recommendations or real-world medical decision-making. Its automated evaluation results require human review.
-
 ## Key Features
 
 - **Synthetic Clinical Scenarios:** Generate configurable patient scenarios using clinical parameters and constraints.
