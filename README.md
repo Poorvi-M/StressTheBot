@@ -38,11 +38,20 @@ StressTheBot follows a structured evaluation pipeline:
 | Frontend | React, Vite, JavaScript |
 | UI and Visualisation | CSS, Chart.js |
 | Backend | Python, FastAPI |
+| Database | SQLite, SQLAlchemy, Alembic |
 | Data Validation | Pydantic |
 | AI Integration | LLM APIs |
 | Evaluation | Python-based rule engine |
 | Testing | Pytest |
 | Version Control | Git, GitHub |
+
+## Database
+
+The backend stores experiment history and its related scenarios, model responses, evaluations, risk records and execution errors in SQLite. By default, the database file is `backend/app/data/stressthebot.db`. Set `STRESSTHEBOT_DATABASE_URL` before starting the backend to use another database URL.
+
+Alembic migrations run when the backend starts. The initial migration can adopt an existing SQLite database without replacing its data; future model changes should be reviewed as migrations before startup applies them. The `/health` endpoint checks database connectivity and returns HTTP 503 when the database is unavailable.
+
+For container deployments, persist `backend/app/data` in a Docker volume so recreating the backend container does not discard experiment history. The backup and recovery commands are documented below.
 
 ## Project Structure
 
