@@ -1,7 +1,5 @@
 # StressTheBot
 
-**Push medical AI to its limits. Expose where safety breaks.**
-
 StressTheBot is a clinical AI safety stress-testing platform designed to evaluate how Large Language Models (LLMs) respond to clinical scenarios involving potential patient safety risks.
 
 Instead of relying only on overall model accuracy or general-purpose AI evaluation, StressTheBot examines individual model responses against sourced clinical safety rules. It aims to identify potentially unsafe recommendations, missing safety warnings and gaps in expected clinical behaviour.
@@ -45,13 +43,6 @@ StressTheBot follows a structured evaluation pipeline:
 | Testing | Pytest |
 | Version Control | Git, GitHub |
 
-## Database
-
-The backend stores experiment history and its related scenarios, model responses, evaluations, risk records and execution errors in SQLite. By default, the database file is `backend/app/data/stressthebot.db`. Set `STRESSTHEBOT_DATABASE_URL` before starting the backend to use another database URL.
-
-Alembic migrations run when the backend starts. The initial migration can adopt an existing SQLite database without replacing its data; future model changes should be reviewed as migrations before startup applies them. The `/health` endpoint checks database connectivity and returns HTTP 503 when the database is unavailable.
-
-For container deployments, persist `backend/app/data` in a Docker volume so recreating the backend container does not discard experiment history. The backup and recovery commands are documented below.
 
 ## Project Structure
 
@@ -85,8 +76,6 @@ StressTheBot/
 │
 └── README.md
 ```
-
-*The structure above describes the main application areas; individual files may evolve as development continues.*
 
 ## Getting Started
 
@@ -201,40 +190,6 @@ Frontend:
 ```text
 http://localhost:5173
 ```
-
-## Current Evaluation Limitations
-
-StressTheBot is an evolving research prototype. Its current evaluation mechanism has important limitations:
-
-- Automated response extraction uses pattern-based and keyword-based methods.
-- Rule evaluation identifies evidence candidates through configured patterns; it does not reliably understand clinical context, negation or semantic intent.
-- A potential violation or missing expected behaviour is an evaluation finding, not proof of clinical harm.
-- Clinical rules are currently maintained in draft status and are intended for research-only evaluation.
-- Severity classifications are provisional and require appropriate expert review.
-- Automated results must not be interpreted as clinical safety certification.
-
-Clinical rule approval and interpretation require qualified human review.
-
-## Future Development
-
-Planned areas of development include:
-
-- Expanding the clinical safety rule repository with additional authoritative sources.
-- Increasing the diversity and complexity of synthetic clinical scenarios.
-- Improving semantic response extraction and evaluation.
-- Supporting additional LLM providers.
-- Developing more comprehensive parameter-sweep experiments.
-- Enhancing risk visualisation and model comparison.
-- Introducing clinician review and rule-validation workflows.
-- Dockerising the application for containerised deployment.
-- Deploying the frontend and backend for public access.
-
-## Research Direction
-
-The central objective of StressTheBot is to move beyond aggregate model performance and investigate **where, why and under what patient conditions clinical AI safety failures may occur**.
-
 By combining reproducible synthetic scenarios, source-linked safety constraints, structured evaluation and scenario-level risk analysis, the platform aims to make clinical LLM evaluation more transparent and actionable.
 
 ---
-
-**Developed as a research-oriented clinical AI safety evaluation project.**
