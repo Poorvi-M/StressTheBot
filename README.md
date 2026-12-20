@@ -88,7 +88,6 @@ StressTheBot/
 │   │   └── services/
 │   ├── test/
 │   ├── package.json
-│   └── README.md
 └── README.md
 ```
 
