@@ -44,36 +44,51 @@ StressTheBot follows a structured evaluation pipeline:
 | Version Control | Git, GitHub |
 
 
+## Database
+
+The backend stores experiment history, scenarios, model responses, evaluations, risk records and execution errors in SQLite. The default database file is `backend/app/data/stressthebot.db`; set `STRESSTHEBOT_DATABASE_URL` before startup to use another database URL.
+
+Alembic migrations run when the backend starts. The initial migration can adopt an existing SQLite database without replacing its data. The `/health` endpoint checks database connectivity and returns HTTP 503 when the database is unavailable. For containers, persist `backend/app/data` in a volume so container recreation keeps experiment history.
+
 ## Project Structure
 
 ```text
 StressTheBot/
-│
 ├── backend/
 │   ├── app/
-│   │   ├── api/
+│   │   ├── api/routes/
 │   │   ├── data/
-│   │   │   └── clinical_rules/
+│   │   │   ├── clinical_rules/
+│   │   │   ├── clinical_sources/
+│   │   │   └── stressthebot.db  # created at runtime; ignored by Git
+│   │   ├── database/
+│   │   │   ├── backup.py
+│   │   │   ├── connection.py
+│   │   │   ├── models.py
+│   │   │   └── repository.py
 │   │   ├── evaluation/
+│   │   ├── experiment/
 │   │   ├── llm/
+│   │   ├── response_extractor/
+│   │   ├── risk_mapping/
 │   │   ├── rules/
-│   │   ├── scenarios/
-│   │   ├── schemas/
+│   │   ├── scenario_generator/
 │   │   └── main.py
-│   │
+│   ├── migrations/
+│   │   ├── versions/0001_initial_schema.py
+│   │   └── env.py
 │   ├── tests/
-│   ├── requirements.txt
-│   └── .env
-│
+│   ├── alembic.ini
+│   ├── requirements-db.txt
+│   └── requirements.txt
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
 │   │   ├── pages/
-│   │   ├── services/
-│   │   └── App.jsx
-│   │
-│   └── package.json
-│
+│   │   └── services/
+│   ├── test/
+│   ├── package.json
+│   └── README.md
 └── README.md
 ```
 
