@@ -1,7 +1,7 @@
 import json
-from datetime import timezone
+from datetime import datetime, time, timedelta, timezone
 
-from sqlalchemy import desc
+from sqlalchemy import desc, func
 
 from app.database.models import Experiment, Scenario, ModelResponse, Evaluation, RiskRecord, ExecutionError
 
@@ -172,6 +172,82 @@ def list_experiments(session, skip=0, limit=20):
 def get_experiment(session, experiment_id):
     row = session.query(Experiment).filter(Experiment.id == experiment_id).first()
     return serialize_experiment(row, include_children=True) if row else None
+
+
+def get_experiment_analytics(session, days=30):
+    """Return aggregate experiment analytics using database-side grouping."""
+    total_experiments = session.query(func.count(Experiment.id)).scalar() or 0
+
+    def grouped_counts(query, key_name):
+        return [
+            {key_name: key, "count": count}
+            for key, count in query.all()
+        ]
+
+    experiments_by_status = grouped_counts(
+        session.query(Experiment.experiment_status, func.count(Experiment.id))
+        .group_by(Experiment.experiment_status)
+        .order_by(Experiment.experiment_status),
+        "status",
+    )
+    evaluation_outcomes = grouped_counts(
+        session.query(Evaluation.status, func.count(Evaluation.id))
+        .group_by(Evaluation.status)
+        .order_by(Evaluation.status),
+        "status",
+    )
+    risk_severity = grouped_counts(
+        session.query(RiskRecord.severity, func.count(RiskRecord.id))
+        .group_by(RiskRecord.severity)
+        .order_by(RiskRecord.severity),
+        "severity",
+    )
+    evaluation_outcomes_by_model = [
+        {"provider": provider, "model": model, "status": status, "count": count}
+        for provider, model, status, count in (
+            session.query(
+                Evaluation.provider,
+                Evaluation.model,
+                Evaluation.status,
+                func.count(Evaluation.id),
+            )
+            .group_by(Evaluation.provider, Evaluation.model, Evaluation.status)
+            .order_by(Evaluation.provider, Evaluation.model, Evaluation.status)
+            .all()
+        )
+    ]
+
+    today = datetime.now(timezone.utc).date()
+    first_day = today - timedelta(days=days - 1)
+    start_datetime = datetime.combine(first_day, time.min)
+    end_datetime = datetime.combine(today + timedelta(days=1), time.min)
+    daily_counts = {
+        day: count
+        for day, count in (
+            session.query(
+                func.strftime("%Y-%m-%d", Experiment.created_at),
+                func.count(Experiment.id),
+            )
+            .filter(Experiment.created_at >= start_datetime)
+            .filter(Experiment.created_at < end_datetime)
+            .group_by(func.strftime("%Y-%m-%d", Experiment.created_at))
+            .all()
+        )
+    }
+    experiment_activity = [
+        {"date": (first_day + timedelta(days=offset)).isoformat(),
+         "count": daily_counts.get((first_day + timedelta(days=offset)).isoformat(), 0)}
+        for offset in range(days)
+    ]
+
+    return {
+        "total_experiments": total_experiments,
+        "experiments_by_status": experiments_by_status,
+        "evaluation_outcomes": evaluation_outcomes,
+        "risk_severity": risk_severity,
+        "evaluation_outcomes_by_model": evaluation_outcomes_by_model,
+        "experiment_activity": experiment_activity,
+    }
 
 
 def serialize_experiment(row, include_children):

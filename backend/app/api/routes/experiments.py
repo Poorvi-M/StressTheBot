@@ -47,10 +47,10 @@ def get_experiment_runner() -> LLMRunner:
 
     clients = {}
 
-    if os.getenv("GROQ_API_KEY"):
+    if os.getenv("GROQ_API_KEY", "").strip():
         clients["groq"] = GroqClient()
 
-    if os.getenv("OPENAI_API_KEY"):
+    if os.getenv("OPENAI_API_KEY", "").strip():
         clients["openai"] = OpenAIClient()
 
     if not clients:

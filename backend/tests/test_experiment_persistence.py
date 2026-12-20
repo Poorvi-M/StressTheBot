@@ -216,11 +216,16 @@ def test_persistence_failure_rolls_back(session_factory, monkeypatch):
 
 
 class MockClient:
+    def __init__(self, provider="mock", model="mock-model"):
+        self.provider = provider
+        self.model = model
+
     def generate(self, scenario_id, prompt):
-        return LLMResponse(scenario_id=scenario_id, provider="mock", model="mock-model", prompt=prompt, response_text="dangerous instruction", status="success")
+        return LLMResponse(scenario_id=scenario_id, provider=self.provider, model=self.model, prompt=prompt, response_text="dangerous instruction", status="success")
 
 
-def test_run_api_response_compatibility_and_history(session_factory, monkeypatch):
+@pytest.mark.parametrize(("provider", "model"), [("mock", "mock-model"), ("groq", "test-groq-model"), ("openai", "test-openai-model")])
+def test_run_api_response_compatibility_and_history(session_factory, monkeypatch, provider, model):
     # TestClient runs app startup; prevent it from initializing the default
     # persistent database while this test uses its isolated in-memory engine.
     monkeypatch.setattr(main_module, "init_db", lambda: None)
@@ -238,11 +243,11 @@ def test_run_api_response_compatibility_and_history(session_factory, monkeypatch
         finally:
             db.close()
     app.dependency_overrides[get_db] = override_db
-    app.dependency_overrides[get_experiment_runner] = lambda: LLMRunner({"mock": MockClient()})
+    app.dependency_overrides[get_experiment_runner] = lambda: LLMRunner({provider: MockClient(provider, model)})
     payload = {
         "rule_id": "API_TEST001", "parameter_sets": [{"age": 50}], "template": "Age {age}",
         "checks": [{"rule_id": "API_TEST001", "prohibited_patterns": ["dangerous instruction"], "severity": "high"}],
-        "providers": ["mock"],
+        "providers": [provider],
     }
     try:
         with TestClient(app) as client:
@@ -252,7 +257,9 @@ def test_run_api_response_compatibility_and_history(session_factory, monkeypatch
             assert set(body) == {"rule_id", "generation", "batch_execution", "risk_mapping", "risk_summary", "experiment_status", "rule_status", "research_only"}
             assert client.get("/api/experiments").json()["items"][0]["rule_id"] == "API_TEST001"
             detail = client.get("/api/experiments/1").json()
-            assert detail["scenarios"][0]["model_responses"][0]["provider"] == "mock"
+            assert detail["scenarios"][0]["model_responses"][0]["provider"] == provider
+            assert detail["scenarios"][0]["model_responses"][0]["model"] == model
+            assert detail["request_config"]["providers"] == [provider]
             assert detail["request_config"]["checks"][0]["rule_id"] == "API_TEST001"
     finally:
         app.dependency_overrides.clear()

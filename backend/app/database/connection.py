@@ -39,5 +39,10 @@ def get_db():
 
 
 def init_db():
-    from app.database import models  # noqa: F401
-    Base.metadata.create_all(bind=engine)
+    from alembic import command
+    from alembic.config import Config
+
+    config = Config(Path(__file__).resolve().parents[2] / "alembic.ini")
+    with engine.connect() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "head")

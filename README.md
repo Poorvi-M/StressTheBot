@@ -118,6 +118,46 @@ pip install -r requirements.txt
 
 Configure the required API credentials and environment variables in a local `.env` file, following the backend configuration.
 
+The backend applies pending database migrations when it starts. The initial migration creates the current schema and can adopt an existing SQLite database without replacing its data. When you change database models, create and review a migration from the `backend` directory:
+
+```bash
+python -m alembic revision --autogenerate -m "describe schema change"
+```
+
+Review the generated migration before starting the backend; startup applies reviewed migrations automatically.
+
+### Create and verify a SQLite backup
+
+From the `backend` directory, create a backup of the database configured by `STRESSTHEBOT_DATABASE_URL`:
+
+```bash
+python -m app.database.backup
+```
+
+By default, the timestamped backup is written under `app/data/backups/`. You can choose a destination file:
+
+```bash
+python -m app.database.backup ./backups/manual.sqlite
+```
+
+Verify a backup at any time with SQLite's integrity check:
+
+```bash
+python -m app.database.backup --verify ./backups/manual.sqlite
+```
+
+The backup command uses SQLite's native backup API and verifies the resulting file before reporting success. It refuses to overwrite an existing destination.
+
+### Recover a SQLite database
+
+Restore a verified backup to a **new, separate database file** from the `backend` directory:
+
+```bash
+python -m app.database.backup --restore ./backups/manual.sqlite --to ./recovery/restored.sqlite
+```
+
+Recovery verifies the backup first, uses SQLite's native backup API to create the restored database, then verifies the restored file. It refuses to overwrite an existing file or use the configured active database as the destination. Keep the application pointed at its active database; inspect and validate the separate restored file before making any operational change to database configuration.
+
 Start the backend:
 
 ```bash
