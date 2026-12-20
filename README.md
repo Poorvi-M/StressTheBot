@@ -50,6 +50,22 @@ The backend stores experiment history, scenarios, model responses, evaluations, 
 
 Alembic migrations run when the backend starts. The initial migration can adopt an existing SQLite database without replacing its data. The `/health` endpoint checks database connectivity and returns HTTP 503 when the database is unavailable. For containers, persist `backend/app/data` in a volume so container recreation keeps experiment history.
 
+The Compose setup uses a named volume for the SQLite database and an Nginx same-origin proxy between the frontend and backend. Set `VITE_API_BASE_URL` only when hosting the frontend separately, and set `STRESSTHEBOT_CORS_ORIGINS` to the frontend origin when requests cross origins.
+
+## Run with Docker Compose
+
+Create `backend/.env` from `backend/.env.example` and add the provider keys you want to use. Then build and start the services:
+
+```bash
+docker compose up --build -d
+```
+
+Open the frontend at `http://localhost:8080`. The backend starts after its database health check succeeds. View backend startup or migration output with:
+
+```bash
+docker compose logs -f backend
+```
+
 ## Project Structure
 
 ```text
@@ -89,6 +105,20 @@ StressTheBot/
 │   ├── test/
 │   ├── package.json
 └── README.md
+```
+
+Container deployment files:
+
+```text
+docker-compose.yml
+backend/
+├── Dockerfile
+├── .dockerignore
+└── .env.example
+frontend/
+├── Dockerfile
+├── .dockerignore
+└── nginx.conf
 ```
 
 ## Getting Started
