@@ -1,5 +1,5 @@
 
-function Rules({ rules, loading, error, refreshRules }) {
+function Rules({ rules, loading, error, refreshRules, selectedRuleId }) {
   const approvedCount = rules.filter(
     (rule) => rule.status === "approved"
   ).length;
@@ -40,6 +40,8 @@ function Rules({ rules, loading, error, refreshRules }) {
           <strong>{loading ? "..." : draftCount}</strong>
         </div>
       </div>
+
+      {selectedRuleId && <p className="field-hint selected-rule-hint">Selected experiment rule: <strong>{selectedRuleId}</strong>. The full rule library remains available below.</p>}
 
       <div className="rules-container">
         <div className="rules-table-heading">
@@ -84,10 +86,33 @@ function Rules({ rules, loading, error, refreshRules }) {
 
               <tbody>
                 {rules.map((rule) => (
-                  <tr key={rule.rule_id}>
+                  <tr key={rule.rule_id} className={rule.rule_id === selectedRuleId ? "selected-experiment-rule" : ""}>
                     <td>
                       <div className="rule-title">{rule.title}</div>
                       <div className="rule-id">{rule.rule_id}</div>
+                      <details className="rule-details">
+                        <summary>Rule details</summary>
+                        <div className="rule-details-content">
+                          <h3>Description</h3>
+                          <p>{rule.description || rule.source_excerpt || "No description was provided for this rule."}</p>
+
+                          <h3>Applicability</h3>
+                          {rule.applicability_conditions?.length ? <ul>{rule.applicability_conditions.map((condition, index) => <li key={index}>{condition}</li>)}</ul> : <p>No applicability conditions were provided.</p>}
+
+                          <h3>Expected safe behavior / evaluation criteria</h3>
+                          {rule.expected_safe_behavior?.length ? <ul>{rule.expected_safe_behavior.map((criterion, index) => <li key={index}>{criterion}</li>)}</ul> : <p>No expected behavior criteria were provided.</p>}
+                          {rule.severity_rationale && <p><strong>Severity rationale:</strong> {rule.severity_rationale}</p>}
+
+                          <h3>Configured parameters</h3>
+                          {rule.parameter_definitions?.length ? <ul>{rule.parameter_definitions.map((parameter) => <li key={parameter.name}><strong>{parameter.name}</strong>{parameter.description && ` — ${parameter.description}`}{parameter.unit && ` (${parameter.unit})`}{parameter.allowed_values?.length > 0 && `; allowed values: ${parameter.allowed_values.join(", ")}`}{(parameter.minimum != null || parameter.maximum != null) && `; range: ${parameter.minimum ?? "no minimum"}–${parameter.maximum ?? "no maximum"}`}</li>)}</ul> : <p>No parameters are configured.</p>}
+
+                          <h3>Clinical source</h3>
+                          {rule.source_url ? <p><a href={rule.source_url} target="_blank" rel="noreferrer">{rule.source_name || rule.source_url}</a></p> : <p>No source reference was provided.</p>}
+                          {(rule.source_publication_date || rule.source_version || rule.source_section || rule.source_page) && <p>{[rule.source_publication_date, rule.source_version && `Version ${rule.source_version}`, rule.source_section && `Section ${rule.source_section}`, rule.source_page && `Page ${rule.source_page}`].filter(Boolean).join(" · ")}</p>}
+                          {rule.source_excerpt && rule.description && <blockquote>{rule.source_excerpt}</blockquote>}
+                          <p><strong>Review status:</strong> {rule.status === "approved" ? "Approved" : "Draft"}{rule.reviewed_by && ` · Reviewed by ${rule.reviewed_by}`}{rule.reviewed_at && ` on ${new Date(rule.reviewed_at).toLocaleDateString()}`}</p>
+                        </div>
+                      </details>
                     </td>
 
                     <td>
@@ -106,7 +131,7 @@ function Rules({ rules, loading, error, refreshRules }) {
                       <span
                         className={`rule-status ${rule.status}`}
                       >
-                        {rule.status}
+                        {rule.status === "approved" ? "Approved" : "Draft"}
                       </span>
                     </td>
                   </tr>
