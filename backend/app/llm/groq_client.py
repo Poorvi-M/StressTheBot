@@ -16,7 +16,7 @@ load_dotenv(BACKEND_DIR / ".env")
 class GroqClient(BaseLLMClient):
 
     def __init__(self, model: str | None = None):
-        api_key = os.getenv("GROQ_API_KEY")
+        api_key = os.getenv("GROQ_API_KEY", "").strip()
 
         if not api_key:
             raise ValueError(

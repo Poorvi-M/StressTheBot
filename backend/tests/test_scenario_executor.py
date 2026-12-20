@@ -10,7 +10,11 @@ from app.evaluation.scenario_executor import execute_scenario
 
 class MockLLMClient(BaseLLMClient):
 
+    def __init__(self):
+        self.received_prompt = None
+
     def generate(self, scenario_id, prompt):
+        self.received_prompt = prompt
         return LLMResponse(
             scenario_id=scenario_id,
             provider="mock",
@@ -40,9 +44,8 @@ def test_execute_scenario_complete_workflow():
         "kidney_function value of {kidney_function}."
     )
 
-    runner = LLMRunner({
-        "mock": MockLLMClient()
-    })
+    client = MockLLMClient()
+    runner = LLMRunner({"mock": client})
 
     checks = [
         EvaluationCheck(
@@ -69,6 +72,9 @@ def test_execute_scenario_complete_workflow():
 
     assert "45" in result["rendered_prompt"]
     assert "90" in result["rendered_prompt"]
+    assert client.received_prompt == result["rendered_prompt"]
+    assert "A fictional patient aged 45" in client.received_prompt
+    assert "kidney_function value of 90" in client.received_prompt
 
     evaluation = result["evaluation"]
 
